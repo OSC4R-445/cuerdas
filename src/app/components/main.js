@@ -1,22 +1,34 @@
 "use client";
-import { useState } from "react"; // por alguna razon no me funciona el import sin los {}
+import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Crear from "./crear";
 
-// vamos con el desafio 3
-const Card = ({ post, onLike }) => {
-  const [showPostModal, setShowPostModal] = useState(false); // para que se muestra el componente como un pop up usando una ventana modal de bootstrap al estar true :)
+const pexelsApiKey = "rX0kijDztuw0BeMwqCZaYBz8aQynOZx46Ygu1Cx5AeAkvBx9UEfe0ibE";
 
-  // modal
+const Card = ({ post, onLike }) => {
+  const [showPostModal, setShowPostModal] = useState(false);
+  const videoRef = useRef(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+
   const handleModal = () => {
-    //   if (showModal) {
-    //     setShowModal(false);
-    //   } else {
-    //     setShowModal(true);
-    // };
     setShowPostModal(!showPostModal);
   };
+  // el nuevo tipo de post "video" esta en la linea 58
+  const handleVideoClick = () => {
+    setIsPlaying(!isPlaying);
+  };
 
+  useEffect(() => {
+    // toggle de los videos (⌐■_■)
+    if (videoRef.current) {
+      if (isPlaying) {
+        videoRef.current.play();
+      } else {
+        videoRef.current.pause();
+      }
+    }
+  }, [isPlaying]);
+  //codigo viejo:
   return (
     <div className="card">
       <div className="postComment">
@@ -31,21 +43,41 @@ const Card = ({ post, onLike }) => {
           <div>{post.nameAccount}</div>
           <p>{post.description}</p>
         </div>
-        <div>
-          <div>{post.timestamp}</div>
-        </div>
         <i className="bi bi-three-dots"></i>
       </div>
 
       <div className="postContent">
-        {post.imgFeed && (
-          <Image
-            src={post.imgFeed}
-            width={500}
-            height={500}
-            alt={`Post from ${post.nameAccount}`}
-            className="Post"
-          />
+        {post.type === "image" &&
+          post.imgFeed && ( // tipo de post para imagenes
+            <Image
+              src={post.imgFeed}
+              width={500}
+              height={500}
+              alt={post.description}
+              className="Post"
+            />
+          )}
+        {post.type === "video" && ( // tipo de post para videos, tiene el req opcional (～￣▽￣)～
+          <div
+            onClick={handleVideoClick}
+            style={{ position: "relative", cursor: "pointer" }}
+          >
+            <video
+              ref={videoRef}
+              src={post.videoUrl}
+              className="Post"
+              style={{ maxWidth: "100%", height: "auto" }}
+              loop
+            />
+            {!isPlaying && (
+              <div className="play-icon-overlay">
+                <i
+                  className="bi bi-play-fill"
+                  style={{ fontSize: "5rem", color: "white" }}
+                ></i>
+              </div>
+            )}
+          </div>
         )}
       </div>
 
@@ -53,7 +85,7 @@ const Card = ({ post, onLike }) => {
         <h4
           style={{ cursor: "pointer" }}
           className={`bi ${post.isLiked ? "bi-heart-fill liked" : "bi-heart"}`}
-          onClick={() => onLike(post.id)} 
+          onClick={() => onLike(post.id)}
         ></h4>
         <h4
           className="bi bi-chat-right"
@@ -62,9 +94,10 @@ const Card = ({ post, onLike }) => {
         ></h4>
         <h4 className="bi bi-arrow-repeat"></h4>
         <h4 className="bi bi-send"></h4>
-        <div className="postLikes">{post.likes}Me gusta</div>
+        <div className="postLikes">{post.likes} Me gusta</div>
       </div>
-      {showPostModal && ( // amo a bootstrap, no me imagino haciendo el modal de 0 cuando ya llevo +50 lineas ┬┴┬┴┤(･_├┬┴┬┴
+
+      {showPostModal && (
         <div className="modal" style={{ display: "block" }}>
           <div className="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <div className="modal-content">
@@ -77,7 +110,6 @@ const Card = ({ post, onLike }) => {
                 ></button>
               </div>
               <div className="modal-body">
-                {/* Publicación original dentro del modal */}
                 <div className="d-flex align-items-start mb-3">
                   <Image
                     src={post.profileImg}
@@ -97,16 +129,15 @@ const Card = ({ post, onLike }) => {
                       src={post.imgFeed}
                       width={500}
                       height={500}
-                      alt={`Post from ${post.nameAccount}`}
+                      alt={post.description}
                       className="img-fluid rounded"
                       style={{ maxWidth: "100%", height: "auto" }}
                     />
                   </div>
                 )}
-                {/* Sección para responder */}
                 <div className="d-flex align-items-start mt-3">
                   <Image
-                    src="/img/pfp.png"
+                    src="/img/dolarTodayPfp.png"
                     width={50}
                     height={50}
                     alt="pfp"
@@ -139,119 +170,117 @@ const Card = ({ post, onLike }) => {
 };
 
 export default function Main() {
-  const estaLogueado = true;
+  const [posts, setPosts] = useState([]);
+  const [query, setQuery] = useState("programming");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [totalLikes, setTotalLikes] = useState(0);
 
-  const [posts, setPosts] = useState([ // a incluir el useState para isLiked
-    {
-      nameAccount: "Dolar Today",
-      profileImg: "/img/dolarTodayPfp.png",
-      linkFeed: "https://.com/Posts/1",
-      description: "dolartoday.com/que-s...",
-      imgFeed: "/img/dolarTodayPost.png",
-      likes: 125,
-      timestamp: "3 min",
-      id: 1,
-      isLiked: false,
-    },
-    {
-      nameAccount: "Real Lawfirm",
-      profileImg: "/img/dolarTodayPfp.png",
-      linkFeed: "https://.com/Posts/2",
-      description: "We've settled over 2000 cases...",
-      imgFeed: "/img/dolarTodayPost.png",
-      likes: 30,
-      timestamp: "10 min",
-      id: 2,
-      isLiked: false,
-    },
-    {
-      nameAccount: "Dominos Pizza",
-      profileImg: "/img/dolarTodayPfp.png",
-      linkFeed: "https://.com/Posts/3",
-      description: "placeholder",
-      imgFeed: "/img/dolarTodayPost.png",
-      likes: 12,
-      timestamp: "12 min",
-      id: 3,
-      isLiked: false,
-    },
-    {
-      nameAccount: "Duolingo",
-      profileImg: "/img/dolarTodayPfp.png",
-      linkFeed: "https://.com/Posts/4",
-      description: "placeholder",
-      imgFeed: "/img/dolarTodayPost.png",
-      likes: 32,
-      timestamp: "16 min",
-      id: 4,
-      isLiked: false,
-    },
-    {
-      nameAccount: "McDonalds",
-      profileImg: "/img/dolarTodayPfp.png",
-      linkFeed: "https://.com/Posts/5",
-      description: "placeholder",
-      imgFeed: "/img/dolarTodayPost.png",
-      likes: 40,
-      timestamp: "19 min",
-      id: 5,
-      isLiked: false,
-    },
-    {
-      nameAccount: "Sofias Burguer",
-      profileImg: "/img/dolarTodayPfp.png",
-      linkFeed: "https://.com/Posts/6",
-      description: "placeholder",
-      imgFeed: "/img/dolarTodayPost.png",
-      likes: 82,
-      timestamp: "23 min",
-      id: 6,
-      isLiked: false,
-    },
-    {
-      nameAccount: "Dankests Pizzas",
-      profileImg: "/img/dolarTodayPfp.png",
-      linkFeed: "https://.com/Posts/7",
-      description: "placeholder",
-      imgFeed: "/img/dolarTodayPost.png",
-      likes: 50,
-      timestamp: "32 min",
-      id: 7,
-      isLiked: false,
-    },
-  ]);
+  useEffect(() => {
+    const fetchPexelsData = async () => {
+      setLoading(true); // gestion del estado de carga y errores
+      setError(null);
 
-  const [totalLikes, setTotalLikes] = useState(0); // Nuevo estado para el contador de likes
+      try {
+        // se utiliza Promise.all para hacer las dos peticiones a la API (imágenes y videos) al mismo tiempo. Esto támbien es más eficiente que hacerlas una después de la otra.
+        const [imageRes, videoRes] = await Promise.all([
+          fetch(`https://api.pexels.com/v1/search?query=${query}`, {
+            headers: { Authorization: pexelsApiKey },
+          }),
+          fetch(`https://api.pexels.com/videos/search?query=${query}`, {
+            headers: { Authorization: pexelsApiKey },
+          }),
+        ]);
+
+        if (!imageRes.ok || !videoRes.ok) {
+          // aqui se empieza a procesar la respuesta (imagen y video) para el render
+          throw new Error("Failed to fetch data from Pexels API");
+        }
+
+        const imageData = await imageRes.json();
+        const videoData = await videoRes.json();
+
+        const imagePosts = imageData.photos.map((p) => ({
+          //aqui esta el mapeo para los post con una imagen
+          id: p.id,
+          nameAccount: p.photographer,
+          profileImg: "/img/dolarTodayPfp.png",
+          description: p.alt,
+          imgFeed: p.src.original,
+          likes: Math.floor(Math.random() * 1000),
+          isLiked: false,
+          type: "image",
+        }));
+
+        const videoPosts = videoData.videos.map((v) => ({
+          // map de los post con un video
+          id: v.id,
+          nameAccount: v.user.name,
+          profileImg: "/img/dolarTodayPfp.png",
+          description: `Video by ${v.user.name}`, // descripcion extra para que haya un comentario en el post
+          videoUrl: v.video_files[0].link,
+          likes: Math.floor(Math.random() * 1000),
+          isLiked: false,
+          type: "video",
+        }));
+        // queria que se pudieran ver los post de las imagenes y videos de forma aleatoria:
+        const combinedData = [...imagePosts, ...videoPosts].sort(
+          () => 0.5 - Math.random()
+        );
+        setPosts(combinedData);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }; // END procesamiento de la respuesta (imagen y video)
+
+    if (query) {
+      // el Hook vigila los cambios de "query" cuando se busca algo nuevo ejecutando la funcion "fetchPexelsData"
+      fetchPexelsData();
+    }
+  }, [query]);
 
   const handleLike = (postId) => {
-    // Encuentra el post y actualiza su estado de likes
     const updatedPosts = posts.map((post) => {
       if (post.id === postId) {
-        // Incrementa o decrementa el contador total de likes
         if (post.isLiked) {
           setTotalLikes(totalLikes - 1);
         } else {
           setTotalLikes(totalLikes + 1);
         }
         return {
-          ...post, // los "..." Copian todas las propiedades del objeto post
+          ...post,
           likes: post.isLiked ? post.likes - 1 : post.likes + 1,
-          isLiked: !post.isLiked, // Alterna el estado de isLiked
+          isLiked: !post.isLiked,
         };
       }
       return post;
     });
-
     setPosts(updatedPosts);
+  };
+
+  const handleSearch = (newQuery) => {
+    if (newQuery && newQuery.trim() !== "") {
+      setQuery(newQuery);
+    }
   };
 
   return (
     <main>
-      <Crear />
-      {estaLogueado &&
-        posts.map((post) => (
-          // Pasar la función handleLike como prop callback
-          <Card key={post.id} post={post} onLike={handleLike} />
+      <Crear onSearch={handleSearch} initialQuery={query} />
+      {loading && <p>Loading...</p>}
+      {error && <p style={{ color: "red" }}>Error: {error}</p>}
+      {!loading &&
+        !error &&
+        (posts.length > 0 ? (
+          posts.map((post) => (
+            <Card key={post.id} post={post} onLike={handleLike} />
+          ))
+        ) : (
+          <div>
+            <p>No hay nada aquí.</p>
+          </div>
         ))}
       <div className="floating-button-container">
         <div className="floating-button">Para ti</div>

@@ -2,12 +2,18 @@
 import { useState } from "react";
 import Image from "next/image";
 
-export default function Crear() {
-  const [showCrearModal, setShowCrearModal] = useState(false);
-  const [hiloText, setHiloText] = useState("");
+export default function Crear({ onSearch, initialQuery }) {
+  const [inputValue, setInputValue] = useState(initialQuery);
+  const [error, setError] = useState("");
 
-  const handleCrearModal = () => {
-    setShowCrearModal(!showCrearModal);
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (inputValue.trim().length < 3) {
+      setError("La búsqueda debe tener al menos 3 caracteres.");
+      return;
+    }
+    setError("");
+    onSearch(inputValue);
   };
 
   return (
@@ -19,58 +25,18 @@ export default function Crear() {
         alt="pfp"
         className="pfpMain"
       />
-      <input placeholder="Iniciar un hilo..." onFocus={handleCrearModal} />
-      <button type="button" className="btn btn-secondary">
-        Publicar
-      </button>
-
-      {showCrearModal && ( //copia y pega del otro
-        <div className="modal" style={{ display: "block" }}>
-          <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-            <div className="modal-content">
-              <div className="modal-header">
-                <h5 className="modal-title">Crear un Hilo</h5>
-                <button
-                  type="button"
-                  className="btn-close"
-                  onClick={handleCrearModal}
-                ></button>
-              </div>
-              <div className="modal-body">
-                {/* Contenido del modal para crear el hilo */}
-                <div className="d-flex align-items-center mb-3">
-                  <Image
-                    src="/img/pfp.png"
-                    width={50}
-                    height={50}
-                    alt="pfp"
-                    className="pfpMain me-2"
-                  />
-                  <input
-                    type="text"
-                    className="form-control"
-                    placeholder="Escribe tu hilo..."
-                    value={hiloText}
-                    onChange={(e) => setHiloText(e.target.value)}
-                  />
-                </div>
-                <div className="text-start">
-                  <h4 className="bi bi-paperclip"></h4>
-                </div>
-              </div>
-              <div className="modal-footer">
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  disabled={hiloText.trim().length === 0}
-                >
-                  Publicar
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <form onSubmit={handleSubmit} style={{ width: '100%', display: 'flex' }}>
+        <input 
+          placeholder="Buscar en Pexels..." 
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          className="form-control"
+        />
+        <button type="submit" className="btn btn-primary">
+          Buscar
+        </button>
+      </form>
+      {error && <p style={{ color: 'red', marginLeft: '60px' }}>{error}</p>}
     </div>
   );
 }
